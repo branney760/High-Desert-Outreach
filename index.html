@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Same Variant, Different Outcomes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf4fa;color:#18334a;font:1rem/1.55 system-ui,sans-serif}
+header{background:#143d68;color:white;padding:2rem max(1rem,calc((100% - 53rem)/2))}h1{line-height:1.1;margin:.25rem 0;font-size:clamp(1.8rem,5vw,3rem)}
+header p{margin:.35rem 0}main{max-width:55rem;margin:auto;padding:1rem}section{background:white;border:1px solid #bfd2e5;border-radius:1rem;padding:1rem;margin-bottom:1rem}h2,h3{margin-top:0}
+button{font:inherit;min-height:44px;border:1px solid #215c8d;border-radius:.5rem;background:#f5faff;color:#143d68;padding:.4rem .8rem;cursor:pointer}button:first-child{color:white;background:#215c8d}button:disabled{opacity:.55}button:focus-visible,input:focus-visible{outline:3px solid #a44c00;outline-offset:3px}
+.cards,.controls{display:flex;flex-wrap:wrap;gap:.65rem}.card{flex:1 1 9rem;background:#edf5fc;border:1px solid #bfd2e5;border-radius:.65rem;padding:.65rem;text-align:center}.card strong{display:block}.visual{font-size:1.55rem;display:block;margin:.2rem}.stat{font-size:1.35rem;font-weight:bold}
+fieldset{border:1px solid #bfd2e5;border-radius:.5rem;margin:0 0 1rem}legend{font-weight:bold}label{display:flex;gap:.45rem;padding:.3rem 0}input{flex:none}.feedback{font-weight:600}.bar{display:flex;gap:.28rem;justify-content:center;flex-wrap:wrap;margin:.45rem}.bar span{display:inline-block;width:.7rem;height:1.65rem;background:#246289;border:1px solid #18496a;border-radius:.3rem}.bar span:nth-child(even){background:#544486}
+</style>
+<header><p>BIOL C1000 · California Connections</p><h1>Same Variant, Different Outcomes</h1><p>High Desert · Community genetics outreach</p></header>
+<main><section><h2>Three relatives inherited the same variant. Why do they show different signs?</h2><p>A fictional High Desert outreach team is preparing a display for a community science event. Three relatives carry the same fictional variant. One has no detectable signs, one has mild signs, and one has more noticeable signs. Your job is to explain what the display can say about inheritance and what it can say about signs.</p><div class="cards"><div class="card"><strong>Relative A</strong>Variant inherited<br>No detectable signs</div><div class="card"><strong>Relative B</strong>Variant inherited<br>Mild signs</div><div class="card"><strong>Relative C</strong>Variant inherited<br>More noticeable signs</div></div></section><section><h2>Investigate</h2><p>In this classroom model, each simulated child has a 50% chance of inheriting the variant. Predict what will happen to the number showing signs when you change the chance of signs among those who inherit the variant.</p>
+ <label><input type="radio" name="penetrance" value="0.5" checked>50% of people with the variant show signs</label>
+ <label><input type="radio" name="penetrance" value="1">100% of people with the variant show signs</label>
+ <div class="controls"><button id="sample">Generate 20 outcomes</button><button id="compare" disabled>Compare the same 20</button><button id="reset">Reset</button></div>
+ <p>Generate a group, change the setting, then compare the same group. The simulated inheritance outcomes stay fixed during the comparison.</p>
+ <div id="results" aria-live="polite">Generate a group to see the counts.</div>
+ <p>The percentages are teaching assumptions for a fictional variant. The model gives equal chances of mild and more noticeable signs among those who show signs.</p></section>
+<section><h2>Check your understanding</h2><form id="quiz"></form></section><p>Companion reading: <i>Why Genetic Conditions Vary</i>. Find it in this week’s module.</p></main>
+<script>
+const el = id => document.getElementById(id);
+const questions = [["Which comparison illustrates incomplete penetrance?", ["Relatives B and C show signs of different severity.", "Relatives A and B both inherited the variant, and only B shows detectable signs.", "All three relatives inherited the variant."], 1, "Incomplete penetrance concerns whether detectable signs appear among people with the variant."], ["What do the mild signs in B and more noticeable signs in C illustrate?", ["Variable expressivity", "A difference in whether the variant was inherited", "A change in the chance of inheritance"], 0, "Expressivity describes differences among those who show signs."], ["If 1/2 inherit the variant and 1/2 of those show signs, what fraction of all children is expected to show signs in this model?", ["1/2", "3/4", "1/4"], 2, "Multiply 1/2 by 1/2 to get 1/4. In this model only children with the variant can show signs."]];
+el('quiz').innerHTML = questions.map(([prompt, choices], i) =>
+  '<fieldset><legend>' + (i + 1) + '. ' + prompt + '</legend>' +
+  choices.map((choice,j) => '<label><input required type="radio" name="q'+i+'" value="'+j+'"><span>'+choice+'</span></label>').join('') +
+  '<p class="feedback" id="f'+i+'"></p></fieldset>').join('') +
+  '<button type="submit">Check answers</button><p id="score" role="status"></p>';
+el('quiz').onsubmit = event => {
+  event.preventDefault();
+  const answers = new FormData(event.currentTarget);
+  let correct = 0;
+  questions.forEach((question,i) => {
+    const right = answers.get('q'+i) === String(question[2]);
+    correct += Number(right);
+    el('f'+i).textContent = (right ? 'Correct. ' : 'Review this one. ') + question[3];
+  });
+  el('score').textContent = 'Score: ' + correct + ' out of ' + questions.length;
+};
+let group = [];
+const setting = () => Number(document.querySelector('[name=penetrance]:checked').value);
+function showGroup(){
+  const threshold = setting();
+  const inherited = group.filter(person => person.inherited);
+  const signs = inherited.filter(person => person.chance < threshold);
+  const mild = signs.filter(person => person.mild).length;
+  const stats = [
+    ['Of all 20: inherited the variant', inherited.length],
+    ['Of those with the variant: no signs', inherited.length-signs.length],
+    ['Of those with the variant: mild signs', mild],
+    ['Of those with the variant: more noticeable signs', signs.length-mild]
+  ];
+  el('results').innerHTML = '<p><strong>Setting used:</strong> '+(threshold*100)+'% penetrance. The model expects '+(threshold*50)+'% of all children to show signs.</p><div class="cards">'+
+    stats.map(([label,count]) => '<div class="card"><strong>'+label+'</strong><span class="stat">'+count+'</span></div>').join('')+'</div>';
+}
+el('sample').onclick = () => {
+  group = Array.from({length:20}, () => ({inherited:Math.random()<.5,chance:Math.random(),mild:Math.random()<.5}));
+  el('compare').disabled=false;
+  showGroup();
+};
+el('compare').onclick = showGroup;
+el('reset').onclick = () => {
+  group=[];
+  el('compare').disabled=true;
+  el('results').textContent='Generate a group to see the counts.';
+};
+</script></html>
